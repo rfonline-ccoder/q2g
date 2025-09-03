@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: quiz2go-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: q2g
+      MYSQL_USER: hesus
+      MYSQL_PASSWORD: 
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    networks:
+      - quiz2go-network
+    command: --default-authentication-plugin=mysql_native_password
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: quiz2go-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: hesus
+      PMA_PASSWORD: 
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+    networks:
+      - quiz2go-network
+
+  backend:
+    build: .
+    container_name: quiz2go-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 8001
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: hesus
+      DB_PASSWORD: 
+      DB_NAME: q2g
+      DB_DIALECT: mysql
+      JWT_SECRET: your-super-secret-jwt-key-here
+      JWT_EXPIRES_IN: 24h
+      SESSION_SECRET: your-session-secret-key-here
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - mysql
+    networks:
+      - quiz2go-network
+    command: npm run dev
+
+volumes:
+  mysql_data:
+
+networks:
+  quiz2go-network:
+    driver: bridge
